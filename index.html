@@ -1,0 +1,650 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+   <meta charset="UTF-8">
+   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+   <title>周哈里窗線上自我檢測器</title>
+   <style>
+       :root {
+           --primary: #F5A623; /* 翻轉教育暖色調 */
+           --primary-dark: #D98C0E;
+           --accent: #4A90E2;
+           --text: #333333;
+           --bg: #FAFAFA;
+           --card-bg: #FFFFFF;
+           --radius: 16px;
+           --shadow: 0 8px 24px rgba(0,0,0,0.08);
+       }
+
+
+       * {
+           box-sizing: border-box;
+           -webkit-tap-highlight-color: transparent;
+       }
+
+
+       body {
+           font-family: 'Noto Sans TC', -apple-system, BlinkMacSystemFont, sans-serif;
+           background-color: var(--bg);
+           color: var(--text);
+           margin: 0;
+           padding: 0;
+           line-height: 1.6;
+           overflow-x: hidden;
+       }
+
+
+       /* Container */
+       .app-container {
+           max-width: 600px; /* 手機優先設計 */
+           margin: 0 auto;
+           min-height: 100vh;
+           display: flex;
+           flex-direction: column;
+           background: var(--bg);
+       }
+
+
+       /* Header */
+       header {
+           background: var(--card-bg);
+           padding: 15px 20px;
+           text-align: center;
+           box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+           position: sticky;
+           top: 0;
+           z-index: 100;
+       }
+
+
+       .logo {
+           max-height: 40px;
+           width: auto;
+           display: block;
+           margin: 0 auto 10px auto;
+       }
+
+
+       h3.tool-title {
+           margin: 0;
+           font-size: 1.25rem;
+           color: var(--text);
+           font-weight: 700;
+           letter-spacing: 1px;
+       }
+
+
+       /* Progress Bar */
+       .progress-container {
+           width: 100%;
+           height: 6px;
+           background: #E0E0E0;
+           margin-top: 0;
+       }
+
+
+       .progress-bar {
+           height: 100%;
+           background: linear-gradient(90deg, var(--primary), #FFD166);
+           width: 0%;
+           transition: width 0.4s cubic-bezier(0.25, 0.8, 0.25, 1);
+       }
+
+
+       /* Content Area */
+       .step-content {
+           flex: 1;
+           padding: 20px;
+           display: none; /* Hidden by default */
+           flex-direction: column;
+           align-items: center;
+           animation: fadeIn 0.5s ease;
+       }
+
+
+       .step-content.active {
+           display: flex;
+       }
+
+
+       .instruction {
+           font-size: 1.1rem;
+           margin-bottom: 20px;
+           text-align: center;
+           font-weight: 500;
+           color: #555;
+       }
+
+
+       .instruction span {
+           color: var(--primary-dark);
+           font-weight: bold;
+       }
+
+
+       /* Trait Buttons Grid */
+       .traits-grid {
+           display: flex;
+           flex-wrap: wrap;
+           gap: 10px;
+           justify-content: center;
+           width: 100%;
+           margin-bottom: 80px; /* Space for fixed bottom button */
+       }
+
+
+       .trait-btn {
+           background: var(--card-bg);
+           border: 1px solid #E0E0E0;
+           border-radius: 50px;
+           padding: 10px 20px;
+           font-size: 1rem;
+           color: #666;
+           cursor: pointer;
+           transition: all 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+           box-shadow: 0 2px 5px rgba(0,0,0,0.02);
+           user-select: none;
+       }
+
+
+       .trait-btn:active {
+           transform: scale(0.95);
+       }
+
+
+       .trait-btn.selected {
+           background: var(--primary);
+           color: white;
+           border-color: var(--primary);
+           box-shadow: 0 4px 12px rgba(245, 166, 35, 0.4);
+           transform: translateY(-2px);
+           font-weight: bold;
+       }
+
+
+       /* Special styling for Step 2 (Others) to differentiate */
+       .step-content[data-step="2"] .trait-btn.selected {
+           background: var(--accent);
+           border-color: var(--accent);
+           box-shadow: 0 4px 12px rgba(74, 144, 226, 0.4);
+       }
+
+
+       /* Fixed Bottom Action Bar */
+       .action-bar {
+           position: fixed;
+           bottom: 0;
+           left: 0;
+           right: 0;
+           background: rgba(255,255,255,0.9);
+           backdrop-filter: blur(10px);
+           padding: 15px 20px;
+           box-shadow: 0 -4px 20px rgba(0,0,0,0.05);
+           display: flex;
+           justify-content: center;
+           z-index: 90;
+       }
+
+
+       .main-btn {
+           background: var(--text);
+           color: white;
+           border: none;
+           padding: 14px 40px;
+           font-size: 1.1rem;
+           border-radius: 50px;
+           font-weight: bold;
+           width: 100%;
+           max-width: 400px;
+           cursor: pointer;
+           transition: transform 0.2s;
+           box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+       }
+
+
+       .main-btn:active {
+           transform: scale(0.98);
+       }
+
+
+       .main-btn:disabled {
+           background: #ccc;
+           transform: none;
+       }
+
+
+       /* Result View */
+       .result-container {
+           width: 100%;
+           padding-bottom: 60px;
+       }
+
+
+       .johari-grid {
+           display: grid;
+           grid-template-columns: 1fr 1fr;
+           gap: 15px;
+           width: 100%;
+       }
+
+
+       .quadrant {
+           background: white;
+           border-radius: var(--radius);
+           padding: 15px;
+           min-height: 180px;
+           box-shadow: var(--shadow);
+           display: flex;
+           flex-direction: column;
+           opacity: 0;
+           transform: translateY(20px);
+           animation: slideUp 0.6s forwards;
+           position: relative;
+           overflow: hidden;
+       }
+
+
+       /* Quadrant specific styles */
+       .q-open { border-top: 6px solid #FF6B6B; background: linear-gradient(180deg, #FFF5F5 0%, #FFF 100%); animation-delay: 0.1s; }
+       .q-blind { border-top: 6px solid #F5A623; background: linear-gradient(180deg, #FFF8EB 0%, #FFF 100%); animation-delay: 0.2s; }
+       .q-hidden { border-top: 6px solid #4A90E2; background: linear-gradient(180deg, #F0F7FF 0%, #FFF 100%); animation-delay: 0.3s; }
+       .q-unknown { border-top: 6px solid #9B9B9B; background: linear-gradient(180deg, #F5F5F5 0%, #FFF 100%); animation-delay: 0.4s; }
+
+
+       .q-header {
+           font-weight: bold;
+           font-size: 1.1rem;
+           margin-bottom: 5px;
+           display: flex;
+           align-items: center;
+           gap: 5px;
+       }
+      
+       .q-sub {
+           font-size: 0.8rem;
+           color: #888;
+           margin-bottom: 15px;
+       }
+
+
+       .tag-container {
+           display: flex;
+           flex-wrap: wrap;
+           gap: 6px;
+       }
+
+
+       .result-tag {
+           font-size: 0.85rem;
+           padding: 4px 10px;
+           border-radius: 6px;
+           background: rgba(255,255,255,0.8);
+           border: 1px solid rgba(0,0,0,0.05);
+           box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+           animation: popIn 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+       }
+
+
+       /* Footer */
+       footer {
+           text-align: center;
+           padding: 30px 20px;
+           font-size: 0.85rem;
+           color: #888;
+           background: var(--bg);
+           border-top: 1px solid #eee;
+           margin-top: auto;
+       }
+
+
+       footer a {
+           color: var(--accent);
+           text-decoration: none;
+           font-weight: bold;
+       }
+
+
+       /* Responsive adjustments */
+       @media (max-width: 480px) {
+           .johari-grid {
+               grid-template-columns: 1fr; /* Stack vertically on small mobile */
+           }
+           .quadrant {
+               min-height: auto;
+           }
+       }
+
+
+       /* Animations */
+       @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+       @keyframes slideUp { to { opacity: 1; transform: translateY(0); } }
+       @keyframes popIn { from { transform: scale(0); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+
+
+       /* Confetti Canvas */
+       #confetti-canvas {
+           position: fixed;
+           top: 0;
+           left: 0;
+           width: 100%;
+           height: 100%;
+           pointer-events: none;
+           z-index: 999;
+       }
+   </style>
+</head>
+<body>
+
+
+<canvas id="confetti-canvas"></canvas>
+
+
+<div class="app-container">
+   <header>
+       <img src="https://download-cdn.parenting.com.tw/Download/audio/%E6%96%B0%EF%BC%BF%E7%BF%BB%E8%BD%89%E6%95%99%E8%82%B2LOGO%E6%87%89%E7%94%A83.png" alt="翻轉教育 Logo" class="logo">
+       <h3 class="tool-title">周哈里窗自我檢測器</h3>
+   </header>
+
+
+   <div class="progress-container">
+       <div class="progress-bar" id="progressBar"></div>
+   </div>
+
+
+   <!-- Step 1: Self -->
+   <div class="step-content active" id="step1" data-step="1">
+       <div class="instruction">
+           步驟 1/2<br>
+           請直覺選出 <span>我覺得我有</span> 的特質
+       </div>
+       <div class="traits-grid" id="grid-self">
+           <!-- JS Injected -->
+       </div>
+       <div class="action-bar">
+           <button class="main-btn" onclick="nextStep()">下一步</button>
+       </div>
+   </div>
+
+
+   <!-- Step 2: Others -->
+   <div class="step-content" id="step2" data-step="2">
+       <div class="instruction">
+           步驟 2/2<br>
+           想像一下，<span>朋友/他人覺得我是...</span>
+       </div>
+       <div class="traits-grid" id="grid-others">
+           <!-- JS Injected -->
+       </div>
+       <div class="action-bar">
+           <button class="main-btn" onclick="generateResult()" style="background: var(--primary);">✨ 生成檢測結果</button>
+       </div>
+   </div>
+
+
+   <!-- Step 3: Result -->
+   <div class="step-content" id="step3">
+       <div class="instruction">
+           您的周哈里窗分析
+           <div style="font-size: 0.9rem; font-weight: normal; color: #666; margin-top:5px;">
+               看看你的盲點在哪裡？
+           </div>
+       </div>
+
+
+       <div class="result-container">
+           <div class="johari-grid">
+               <!-- 1. Open -->
+               <div class="quadrant q-open">
+                   <div class="q-header">☀️ 開放我</div>
+                   <div class="q-sub">我知、他知 (公眾形象)</div>
+                   <div class="tag-container" id="res-open"></div>
+               </div>
+
+
+               <!-- 2. Blind -->
+               <div class="quadrant q-blind">
+                   <div class="q-header">🙈 盲目我</div>
+                   <div class="q-sub">我不知、他知 (需留意回饋)</div>
+                   <div class="tag-container" id="res-blind"></div>
+               </div>
+
+
+               <!-- 3. Hidden -->
+               <div class="quadrant q-hidden">
+                   <div class="q-header">🎭 隱藏我</div>
+                   <div class="q-sub">我知、他不知 (私密保留)</div>
+                   <div class="tag-container" id="res-hidden"></div>
+               </div>
+
+
+               <!-- 4. Unknown -->
+               <div class="quadrant q-unknown">
+                   <div class="q-header">❓ 未知我</div>
+                   <div class="q-sub">都不知道 (潛能區)</div>
+                   <div class="tag-container" id="res-unknown">
+                       <span style="color:#aaa; font-size:0.8rem">其餘未選特質...</span>
+                   </div>
+               </div>
+           </div>
+       </div>
+
+
+       <div class="action-bar" style="position: sticky; bottom: 0; background: transparent; box-shadow: none; pointer-events: none;">
+            <button class="main-btn" onclick="location.reload()" style="pointer-events: auto; background: var(--text); box-shadow: 0 4px 15px rgba(0,0,0,0.2);">↻ 重新測驗</button>
+       </div>
+   </div>
+
+
+   <footer>
+       <p>此工具由翻轉教育開發</p>
+       <p><a href="https://flipedu.parenting.com.tw/" target="_blank">前往 翻轉教育 官網看更多</a></p>
+   </footer>
+</div>
+
+
+<script>
+   // Config
+   const traits = [
+       "自信", "謹慎", "樂觀", "衝動", "負責",
+       "焦慮", "友善", "固執", "感性", "理智",
+       "大方", "害羞", "幽默", "嚴肅", "敏感",
+       "被動", "積極", "誠實", "懶惰", "勤勞",
+       "溫柔", "強勢", "隨和", "挑剔", "真誠",
+       "有創意", "依賴", "獨立", "急躁", "有耐心"
+   ];
+
+
+   let selfTraits = new Set();
+   let otherTraits = new Set();
+
+
+   // Init
+   function init() {
+       const gridSelf = document.getElementById('grid-self');
+       const gridOthers = document.getElementById('grid-others');
+
+
+       traits.forEach(trait => {
+           // Render Step 1 Buttons
+           const btn1 = document.createElement('div');
+           btn1.className = 'trait-btn';
+           btn1.textContent = trait;
+           btn1.onclick = () => {
+               toggleTrait(btn1, trait, selfTraits);
+           };
+           gridSelf.appendChild(btn1);
+
+
+           // Render Step 2 Buttons
+           const btn2 = document.createElement('div');
+           btn2.className = 'trait-btn';
+           btn2.textContent = trait;
+           btn2.onclick = () => {
+               toggleTrait(btn2, trait, otherTraits);
+           };
+           gridOthers.appendChild(btn2);
+       });
+
+
+       updateProgress(1);
+   }
+
+
+   function toggleTrait(btn, trait, set) {
+       if (set.has(trait)) {
+           set.delete(trait);
+           btn.classList.remove('selected');
+       } else {
+           set.add(trait);
+           btn.classList.add('selected');
+       }
+      
+       // Mobile vibration feedback (if supported)
+       if (navigator.vibrate) navigator.vibrate(10);
+   }
+
+
+   function updateProgress(step) {
+       const bar = document.getElementById('progressBar');
+       if (step === 1) bar.style.width = '30%';
+       if (step === 2) bar.style.width = '60%';
+       if (step === 3) bar.style.width = '100%';
+   }
+
+
+   function nextStep() {
+       if (selfTraits.size === 0) {
+           alert("請至少選擇 1 個您覺得自己擁有的特質喔！");
+           return;
+       }
+      
+       document.getElementById('step1').classList.remove('active');
+       document.getElementById('step2').classList.add('active');
+       window.scrollTo(0, 0);
+       updateProgress(2);
+   }
+
+
+   function generateResult() {
+       if (otherTraits.size === 0) {
+           if(!confirm("您還沒選擇「別人覺得」的特質，確定要生成結果嗎？(這樣結果會比較不準確喔)")) {
+               return;
+           }
+       }
+
+
+       // Logic Calculation
+       const open = [];   // Self & Others
+       const blind = [];  // !Self & Others
+       const hidden = []; // Self & !Others
+      
+       // Iterate all selection logic
+       traits.forEach(t => {
+           const s = selfTraits.has(t);
+           const o = otherTraits.has(t);
+
+
+           if (s && o) open.push(t);
+           else if (!s && o) blind.push(t);
+           else if (s && !o) hidden.push(t);
+       });
+
+
+       // Render Results
+       renderTags(open, 'res-open', '#FFF5F5');
+       renderTags(blind, 'res-blind', '#FFF8EB');
+       renderTags(hidden, 'res-hidden', '#F0F7FF');
+
+
+       // Transition
+       document.getElementById('step2').classList.remove('active');
+       document.getElementById('step3').classList.add('active');
+       document.querySelector('.action-bar').style.display = 'none'; // hide normal action bar
+      
+       window.scrollTo(0, 0);
+       updateProgress(3);
+       fireConfetti();
+   }
+
+
+   function renderTags(list, containerId, color) {
+       const container = document.getElementById(containerId);
+       container.innerHTML = '';
+       if (list.length === 0) {
+           container.innerHTML = '<span style="color:#aaa; font-size:0.8rem; font-style:italic;">無符合項目</span>';
+           return;
+       }
+       list.forEach((t, index) => {
+           const span = document.createElement('span');
+           span.className = 'result-tag';
+           span.textContent = t;
+           span.style.backgroundColor = color;
+           span.style.animationDelay = (index * 0.05) + 's';
+           container.appendChild(span);
+       });
+   }
+
+
+   // Simple Confetti Effect
+   function fireConfetti() {
+       const canvas = document.getElementById('confetti-canvas');
+       const ctx = canvas.getContext('2d');
+       canvas.width = window.innerWidth;
+       canvas.height = window.innerHeight;
+
+
+       const particles = [];
+       const colors = ['#F5A623', '#4A90E2', '#FF6B6B', '#2ECC71'];
+
+
+       for (let i = 0; i < 100; i++) {
+           particles.push({
+               x: window.innerWidth / 2,
+               y: window.innerHeight / 2,
+               r: Math.random() * 6 + 2,
+               dx: (Math.random() - 0.5) * 10,
+               dy: (Math.random() - 0.5) * 10,
+               color: colors[Math.floor(Math.random() * colors.length)],
+               life: 100
+           });
+       }
+
+
+       function animate() {
+           ctx.clearRect(0, 0, canvas.width, canvas.height);
+           let active = false;
+          
+           particles.forEach(p => {
+               if (p.life > 0) {
+                   active = true;
+                   p.x += p.dx;
+                   p.y += p.dy;
+                   p.dy += 0.2; // gravity
+                   p.life--;
+                   p.r = Math.max(0, p.r - 0.05);
+
+
+                   ctx.beginPath();
+                   ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+                   ctx.fillStyle = p.color;
+                   ctx.fill();
+               }
+           });
+
+
+           if (active) requestAnimationFrame(animate);
+       }
+       animate();
+   }
+
+
+   // Start
+   init();
+
+
+</script>
+
+
+</body>
+</html>
+
